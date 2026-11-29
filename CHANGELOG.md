@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Aussehen und Bedienung wie Nexora: Seitenleiste links (einklappen mit Strg+\, Breite ziehen), Grundton grau, weiß oder dunkel und Akzentfarbe im Kontomenü.
 - Sicherheit: Viele Anmeldungen eines Kontos verdecken keine eines anderen, root hat einen eigenen Anteil. Je Host und Stunde gibt es feste Grenzen.
 - Sicherheit: Gescheiterte Alarme verhungern nicht hinter einer Flut, ein hängender Versand blockiert nicht.
 - Sicherheit: Eine abgelehnte Meldung hält keine andere auf, Wichtiges behält seinen Vorrang, CSV ohne Steuerzeichen.

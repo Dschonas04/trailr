@@ -4,23 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{if .Titel}}{{.Titel}} · {{end}}{{.App}}</title>
+<script src="/statisch/darstellung.js"></script>
 <link rel="stylesheet" href="/statisch/stil.css">
 <link rel="icon" href="/statisch/zeichen.svg" type="image/svg+xml">
 {{block "kopfzeilen" .}}{{end}}
 </head>
 <body>
 <a class="sprung" href="#hauptinhalt">Zum Inhalt</a>
-<header class="kopf">
-  <a class="marke" href="/"><img src="/statisch/zeichen.svg" alt="" width="28" height="28">{{.App}}</a>
-  <nav aria-label="Hauptmenü">{{template "nav" .}}</nav>
-  {{$wer := or .Nutzer.Name .Nutzer.Nutzer}}
-  {{if $wer}}<div class="wer"><span class="kuerzel" aria-hidden="true">{{kuerzel $wer}}</span><span class="name">{{$wer}}</span><a href="/sso/abmelden">Abmelden</a></div>{{end}}
-</header>
-<main id="hauptinhalt" tabindex="-1"{{block "mainklasse" .}}{{end}}>
-  {{if .Hinweis}}<div class="hinweis" role="status">{{.Hinweis}}</div>{{end}}
-  {{if .Fehler}}<div class="fehler" role="alert">{{.Fehler}}</div>{{end}}
-  {{template "inhalt" .}}
-</main>
+{{$wer := or .Nutzer.Name .Nutzer.Nutzer}}
+<div class="app">
+  <header class="kopfzeile">
+    <button type="button" class="symbolknopf" id="menueknopf" aria-label="Menü">☰</button>
+    <a class="marke" href="/"><img src="/statisch/zeichen.svg" alt="" width="22" height="22">{{.App}}</a>
+  </header>
+  <aside class="seitenleiste" id="seitenleiste">
+    <button type="button" class="symbolknopf aufklappen" data-leiste-umschalten title="Seitenleiste zeigen (Strg+\)" aria-label="Seitenleiste zeigen">»</button>
+    <div class="leistenkopf">
+      <a class="marke" href="/"><img src="/statisch/zeichen.svg" alt="" width="22" height="22">{{.App}}</a>
+      <button type="button" class="symbolknopf" id="leiste-zu" data-leiste-umschalten title="Seitenleiste einklappen (Strg+\)" aria-label="Seitenleiste einklappen">«</button>
+    </div>
+    <nav class="leistenmenue" aria-label="Hauptmenü">{{template "nav" .}}</nav>
+    <div class="leistenfuss">
+      <button type="button" class="konto-knopf" id="kontoknopf" aria-haspopup="true" aria-expanded="false">
+        {{if $wer}}<span class="kuerzel" aria-hidden="true">{{kuerzel $wer}}</span><span class="konto-name">{{$wer}}</span>{{else}}<span class="konto-name">Darstellung</span>{{end}}<span class="konto-pfeil">▾</span>
+      </button>
+      <div class="konto-menue" id="kontomenue" hidden>
+        {{if $wer}}<div class="konto-menue-kopf"><strong>{{$wer}}</strong>{{if and .Nutzer.Name .Nutzer.Nutzer}}<span class="muted">{{.Nutzer.Nutzer}}</span>{{end}}</div>{{end}}
+        <div class="konto-menue-titel">Grundton</div>
+        <div class="wahl" data-toene></div>
+        <div class="konto-menue-titel">Akzent</div>
+        <div class="wahl" data-akzente></div>
+        {{if $wer}}<a class="konto-menue-zeile" href="/sso/abmelden">Abmelden</a>{{end}}
+      </div>
+    </div>
+    <div class="leiste-kante" title="Ziehen ändert die Breite, Doppelklick setzt sie zurück"></div>
+  </aside>
+  <div class="inhalt">
+    <main id="hauptinhalt" tabindex="-1"{{block "mainklasse" .}}{{end}}>
+      {{if .Hinweis}}<div class="hinweis" role="status">{{.Hinweis}}</div>{{end}}
+      {{if .Fehler}}<div class="fehler" role="alert">{{.Fehler}}</div>{{end}}
+      {{template "inhalt" .}}
+    </main>
+  </div>
+</div>
 {{block "skripte" .}}{{end}}
 </body>
 </html>
