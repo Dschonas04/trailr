@@ -48,60 +48,66 @@
     anwenden();
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  // Alles über Delegation am Dokument: so greift es auch, wenn eine Oberfläche
+  // die Leiste erst später zeichnet (React, Vue und Co.).
+  function menue() { return document.getElementById("kontomenue"); }
+  function schliesseMenue() {
+    var m = menue(), k = document.getElementById("kontoknopf");
+    if (m && !m.hidden) { m.hidden = true; if (k) k.setAttribute("aria-expanded", "false"); }
+  }
+  function zeichne() {
+    var m = menue(); if (!m) return;
+    var t = lies("grundton") || "auto", a = (lies("akzent") || "#1b6ec2").toLowerCase();
+    var toene = m.querySelector("[data-toene]"), farben = m.querySelector("[data-akzente]");
+    if (toene) toene.innerHTML = TOENE.map(function (x) {
+      return '<button type="button" data-ton="' + x[0] + '"' + (x[0] === t ? ' class="aktiv"' : "") + ">" + x[1] + "</button>";
+    }).join("");
+    if (farben) farben.innerHTML = AKZENTE.map(function (x) {
+      return '<button type="button" class="farbe' + (x[0] === a ? " aktiv" : "") + '" data-farbe="' + x[0] + '" title="' + x[1] + '" aria-label="' + x[1] + '" style="background:' + x[0] + '"></button>';
+    }).join("");
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "\\") { e.preventDefault(); umschalten(); }
+    if (e.key === "Escape") { schliesseMenue(); d.classList.remove("leiste-offen"); }
+  });
+
+  document.addEventListener("click", function (e) {
+    var z = e.target.closest ? e.target : e.target.parentElement;
+    if (!z) return;
     var leiste = document.getElementById("seitenleiste");
-    if (!leiste) return;
-    document.querySelectorAll("[data-leiste-umschalten]").forEach(function (k) { k.addEventListener("click", umschalten); });
-    document.addEventListener("keydown", function (e) {
-      if ((e.ctrlKey || e.metaKey) && e.key === "\\") { e.preventDefault(); umschalten(); }
-      if (e.key === "Escape") { schliesseMenue(); d.classList.remove("leiste-offen"); }
-    });
-
-    // Telefon: die Leiste fährt über den Inhalt
-    var menueknopf = document.getElementById("menueknopf");
-    if (menueknopf) menueknopf.addEventListener("click", function (e) { e.stopPropagation(); d.classList.toggle("leiste-offen"); });
-    document.addEventListener("click", function (e) {
-      if (d.classList.contains("leiste-offen") && !leiste.contains(e.target)) d.classList.remove("leiste-offen");
-    });
-
-    // Breite ziehen
-    var kante = leiste.querySelector(".leiste-kante");
-    if (kante) kante.addEventListener("pointerdown", function (e) {
-      e.preventDefault(); kante.setPointerCapture(e.pointerId); kante.classList.add("zieht");
-      var x0 = e.clientX, b0 = leiste.getBoundingClientRect().width, b = b0;
-      function zug(ev) { b = Math.max(200, Math.min(420, b0 + ev.clientX - x0)); d.style.setProperty("--leistenbreite", b + "px"); }
-      function los() { kante.classList.remove("zieht"); kante.removeEventListener("pointermove", zug); kante.removeEventListener("pointerup", los); merke("breite", Math.round(b)); }
-      kante.addEventListener("pointermove", zug); kante.addEventListener("pointerup", los);
-    });
-    if (kante) kante.addEventListener("dblclick", function () { d.style.removeProperty("--leistenbreite"); merke("breite", ""); });
-
-    // Kontomenü mit Darstellung
-    var knopf = document.getElementById("kontoknopf"), menue = document.getElementById("kontomenue");
-    function schliesseMenue() { if (menue && !menue.hidden) { menue.hidden = true; knopf.setAttribute("aria-expanded", "false"); } }
-    window.schliesseMenue = schliesseMenue;
-    if (!knopf || !menue) return;
-    knopf.addEventListener("click", function (e) {
-      e.stopPropagation(); menue.hidden = !menue.hidden; knopf.setAttribute("aria-expanded", String(!menue.hidden)); zeichne();
-    });
-    document.addEventListener("click", function (e) { if (!menue.contains(e.target)) schliesseMenue(); });
-
-    var toene = menue.querySelector("[data-toene]"), farben = menue.querySelector("[data-akzente]");
-    function zeichne() {
-      var t = lies("grundton") || "auto", a = (lies("akzent") || "#1b6ec2").toLowerCase();
-      if (toene) toene.innerHTML = TOENE.map(function (x) {
-        return '<button type="button" data-ton="' + x[0] + '"' + (x[0] === t ? ' class="aktiv"' : "") + ">" + x[1] + "</button>";
-      }).join("");
-      if (farben) farben.innerHTML = AKZENTE.map(function (x) {
-        return '<button type="button" class="farbe' + (x[0] === a ? " aktiv" : "") + '" data-farbe="' + x[0] + '" title="' + x[1] + '" aria-label="' + x[1] + '" style="background:' + x[0] + '"></button>';
-      }).join("");
+    if (z.closest("[data-leiste-umschalten]")) { umschalten(); return; }
+    if (z.closest("#menueknopf")) { d.classList.toggle("leiste-offen"); return; }
+    var wahl = z.closest("[data-ton],[data-farbe]");
+    if (wahl) {
+      if (wahl.dataset.ton) merke("grundton", wahl.dataset.ton);
+      if (wahl.dataset.farbe) merke("akzent", wahl.dataset.farbe);
+      anwenden(); zeichne(); return;
     }
-    menue.addEventListener("click", function (e) {
-      var z = e.target.closest("[data-ton],[data-farbe]");
-      if (!z) return;
-      e.stopPropagation();
-      if (z.dataset.ton) merke("grundton", z.dataset.ton);
-      if (z.dataset.farbe) merke("akzent", z.dataset.farbe);
-      anwenden(); zeichne();
-    });
+    var k = z.closest("#kontoknopf");
+    if (k) {
+      var m = menue(); if (!m) return;
+      m.hidden = !m.hidden; k.setAttribute("aria-expanded", String(!m.hidden)); zeichne(); return;
+    }
+    var m2 = menue();
+    if (m2 && !m2.contains(z)) schliesseMenue();
+    if (d.classList.contains("leiste-offen") && leiste && !leiste.contains(z)) d.classList.remove("leiste-offen");
+    // Auf dem Telefon schließt ein Ziel in der Leiste sie wieder
+    if (d.classList.contains("leiste-offen") && z.closest(".leistenmenue a")) d.classList.remove("leiste-offen");
+  });
+
+  // Breite ziehen, Doppelklick setzt zurück
+  document.addEventListener("pointerdown", function (e) {
+    var kante = e.target.closest && e.target.closest(".leiste-kante");
+    if (!kante) return;
+    var leiste = kante.closest(".seitenleiste");
+    e.preventDefault(); kante.setPointerCapture(e.pointerId); kante.classList.add("zieht");
+    var x0 = e.clientX, b0 = leiste.getBoundingClientRect().width, b = b0;
+    function zug(ev) { b = Math.max(200, Math.min(420, b0 + ev.clientX - x0)); d.style.setProperty("--leistenbreite", b + "px"); }
+    function los() { kante.classList.remove("zieht"); kante.removeEventListener("pointermove", zug); kante.removeEventListener("pointerup", los); merke("breite", Math.round(b)); }
+    kante.addEventListener("pointermove", zug); kante.addEventListener("pointerup", los);
+  });
+  document.addEventListener("dblclick", function (e) {
+    if (e.target.closest && e.target.closest(".leiste-kante")) { d.style.removeProperty("--leistenbreite"); merke("breite", ""); }
   });
 })();
