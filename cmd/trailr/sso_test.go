@@ -93,9 +93,10 @@ func TestSSOAblauf(t *testing.T) {
 	if r, _ := c.Get(app.URL + "/api/x"); r.StatusCode != 401 {
 		t.Fatalf("API offen: %d", r.StatusCode)
 	}
+	// Nur SSO: keine Zwischenseite, der Weg führt gleich über den Anbieter zurück.
 	r, err := c.Get(app.URL + "/rezepte?x=1")
-	if err != nil || r.Request.URL.Path != "/sso/seite" {
-		t.Fatalf("keine Anmeldeseite: %v %v", err, r.Request.URL)
+	if err != nil || r.Request.URL.Path != "/rezepte" {
+		t.Fatalf("nicht direkt über den Anbieter zurück: %v %v", err, r.Request.URL)
 	}
 	r, err = c.Get(app.URL + "/sso/anmelden?ziel=" + url.QueryEscape("/rezepte?x=1"))
 	if err != nil {

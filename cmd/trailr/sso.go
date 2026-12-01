@@ -874,6 +874,18 @@ func (s *SSO) anmeldeSeite(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, ziel, http.StatusFound)
 		return
 	}
+	// SSO an: ohne Zwischenseite gleich zum Anbieter. Hat der schon eine
+	// Sitzung, kommt man ohne Eingabe zurück. Die Maske für eigene Konten
+	// bleibt unter /sso/seite?lokal=1 erreichbar (und nach dem Abmelden).
+	q := r.URL.Query()
+	if s.An() && !q.Has("abgemeldet") && !q.Has("lokal") {
+		start := "/sso/anmelden"
+		if ziel != "" {
+			start += "?ziel=" + url.QueryEscape(ziel)
+		}
+		http.Redirect(w, r, start, http.StatusFound)
+		return
+	}
 	i := s.anmeldeInhalt(ziel)
 	if r.URL.Query().Has("abgemeldet") {
 		i.Meldung, i.Gut = "Du bist abgemeldet.", true
@@ -898,7 +910,8 @@ func (s *SSO) anmeldeInhalt(ziel string) ssoSeitenInhalt {
 
 func (s *SSO) fehlerSeite(w http.ResponseWriter, text string) {
 	s.seite(w, ssoSeitenInhalt{Code: http.StatusForbidden, Unterzeile: "Anmeldung nicht möglich", Meldung: text,
-		Knopf: "Noch einmal versuchen", Ziel: "/sso/seite", Fuss: ssoAnbieterName(s.konfig().Aussteller)})
+		Knopf: "Noch einmal versuchen", Ziel: "/sso/anmelden", Fuss: ssoAnbieterName(s.konfig().Aussteller),
+		Maske: s.hatKonten()})
 }
 
 func ssoHTML(s string) string {
