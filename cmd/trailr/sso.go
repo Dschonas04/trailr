@@ -868,10 +868,11 @@ func (s *SSO) anmeldeSeite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, ok := s.Wer(r); ok {
-		if ziel == "" {
-			ziel = s.Startseite
+		if isLocalURL(ziel) {
+			http.Redirect(w, r, ziel, http.StatusFound)
+		} else {
+			http.Redirect(w, r, s.Startseite, http.StatusFound)
 		}
-		http.Redirect(w, r, ziel, http.StatusFound)
 		return
 	}
 	// SSO an: ohne Zwischenseite gleich zum Anbieter. Hat der schon eine
@@ -916,6 +917,13 @@ func (s *SSO) fehlerSeite(w http.ResponseWriter, text string) {
 
 func ssoHTML(s string) string {
 	return html.EscapeString(s)
+}
+
+// isLocalURL meldet, ob z ein von ssoZiel geprüfter Pfad dieser App ist.
+// Der englische Name ist Absicht: CodeQL erkennt Prüfungen dieses Namens als
+// Schutz vor offenen Weiterleitungen (go/unvalidated-url-redirection).
+func isLocalURL(z string) bool {
+	return z != "" && ssoZiel(z) == z
 }
 
 // sicheresZiel lässt nur Pfade dieser App zu, keine fremden Adressen.
