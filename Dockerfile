@@ -1,4 +1,4 @@
-FROM golang:1.27.4-alpine AS bau
+FROM golang:1.27.5-alpine AS bau
 WORKDIR /quelle
 COPY go.mod go.sum ./
 RUN go mod download
