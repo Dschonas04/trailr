@@ -271,7 +271,7 @@ var cspStandard = "default-src 'self'; img-src 'self' data: https:; style-src 's
 func nurAngemeldet(s *SSO, n http.Handler) http.Handler {
 	geschuetzt := s.Schutz(n)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.Geschuetzt() && !s.notaus && !s.frei(r.URL.Path) {
+		if !s.Geschuetzt() && !s.Notaus() && !s.IstFrei(r.URL.Path) {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				alsJSON(w, http.StatusUnauthorized, map[string]string{"fehler": "Anmeldung noch nicht eingerichtet"})
 				return

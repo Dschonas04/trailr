@@ -70,7 +70,7 @@ func TestRechteEndenMitDemKonto(t *testing.T) {
 			sso: NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
 		a.sso.ErstesKonto = a.ersterAdmin
 		a.sso.KontoWeg = a.adminEntziehen
-		code := ruf(a, "GET", "/sso/konten?code="+a.sso.einrichtcode, nil, nil, nil).Result().Cookies()
+		code := ruf(a, "GET", "/sso/konten?code="+a.sso.Einrichtcode(), nil, nil, nil).Result().Cookies()
 		w := ruf(a, "POST", "/sso/konten", konto("chefin"), code, nil)
 		if w.Code != http.StatusSeeOther {
 			t.Fatalf("Einrichtung: %d", w.Code)
@@ -83,9 +83,9 @@ func TestRechteEndenMitDemKonto(t *testing.T) {
 		ruf(a, "POST", "/sso/konten", konto("zweite"), chefin, nil)
 		ruf(a, "POST", "/sso/konten/loeschen", url.Values{"name": {"chefin"}}, chefin, nil)
 		k := ssoKonto{Name: "chefin", Hash: ssoPasswortHash("ein-anderer-mensch")}
-		a.sso.konten = append(a.sso.konten, k)
+		a.sso.TestKontoDazu(k)
 		w := httptest.NewRecorder()
-		a.sso.lokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
+		a.sso.LokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
 		if code := ruf(a, "GET", "/api/sso/einstellungen", nil, w.Result().Cookies(), nil).Code; code != http.StatusForbidden {
 			t.Errorf("neues Konto mit altem Namen verwaltet: %d", code)
 		}
@@ -93,11 +93,9 @@ func TestRechteEndenMitDemKonto(t *testing.T) {
 	t.Run("Entzug gilt auch für laufende Anfragen", func(t *testing.T) {
 		a, chefin := einrichten(t)
 		w := ruf(a, "POST", "/sso/konten", konto("hintertuer"), chefin, func() {
-			a.sso.mu.Lock()
-			a.sso.konten = nil
-			a.sso.mu.Unlock()
+			a.sso.TestKontenLeeren()
 		})
-		if _, da := a.sso.konto("hintertuer"); da {
+		if _, da := a.sso.Konto("hintertuer"); da {
 			t.Errorf("entzogene Sitzung hat ein Konto angelegt: %d", w.Code)
 		}
 	})
@@ -116,12 +114,10 @@ func TestRechteEndenMitDemKonto(t *testing.T) {
 			t.Fatal("Änderung wartet nicht auf die laufende Verwaltung")
 		case <-time.After(2 * time.Second):
 		}
-		a.sso.mu.Lock()
-		a.sso.konten = nil
-		a.sso.mu.Unlock()
+		a.sso.TestKontenLeeren()
 		a.verwaltung.Unlock()
 		<-fertig
-		if _, da := a.sso.konto("hintertuer"); da {
+		if _, da := a.sso.Konto("hintertuer"); da {
 			t.Error("entzogene Sitzung hat nach dem Warten noch geändert")
 		}
 	})

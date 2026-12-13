@@ -23,7 +23,7 @@ func adminListe(s string) []string {
 // istAdmin liest nur. Admin ist, wen der Betreiber vorgibt oder wer die App mit
 // dem Code aus dem Log eingerichtet hat. Im Notaus ist die Sperre ohnehin offen.
 func (a *App) istAdmin(r *http.Request) bool {
-	if a.sso.notaus {
+	if a.sso.Notaus() {
 		return true
 	}
 	n, ok := a.sso.Wer(r)

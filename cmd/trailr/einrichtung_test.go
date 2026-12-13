@@ -55,9 +55,9 @@ func TestWerAdminWird(t *testing.T) {
 	}
 	const aussteller = "https://anbieter.example/realms/pruefung"
 	perSSO := func(a *App, sub string) []*http.Cookie {
-		a.sso.k = SSOKonfig{Aktiv: true, Aussteller: aussteller, ClientID: "app"}
+		a.sso.TestKonfig(SSOKonfig{Aktiv: true, Aussteller: aussteller, ClientID: "app"})
 		w := httptest.NewRecorder()
-		a.sso.setzen(w, httptest.NewRequest("GET", "/", nil), ssoKeks, ssoSitzung{SSONutzer: SSONutzer{Kennung: sub, Nutzer: "irgendwer"},
+		a.sso.Setzen(w, httptest.NewRequest("GET", "/", nil), ssoKeks, ssoSitzung{SSONutzer: SSONutzer{Kennung: sub, Nutzer: "irgendwer"},
 			Aussteller: aussteller, ClientID: "app", Bis: time.Now().Add(time.Hour).Unix()}, time.Hour)
 		return w.Result().Cookies()
 	}
@@ -73,7 +73,7 @@ func TestWerAdminWird(t *testing.T) {
 	})
 	t.Run("Einrichtungscode macht Admin", func(t *testing.T) {
 		a := neu(t)
-		mitCode := ruf(a, "GET", "/sso/konten?code="+a.sso.einrichtcode, nil, nil).Result().Cookies()
+		mitCode := ruf(a, "GET", "/sso/konten?code="+a.sso.Einrichtcode(), nil, nil).Result().Cookies()
 		f := url.Values{"name": {"chefin"}, "passwort": {"nur-fuer-den-test"}, "wiederholung": {"nur-fuer-den-test"}}
 		w := ruf(a, "POST", "/sso/konten", f, mitCode)
 		if w.Code != http.StatusSeeOther {

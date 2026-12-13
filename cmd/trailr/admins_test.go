@@ -36,9 +36,9 @@ func TestVerwaltungNurAdmins(t *testing.T) {
 		sso: NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS"), schluessel: strings.Repeat("s", 32)}
 	anmelden := func(name string) []*http.Cookie {
 		k := ssoKonto{Name: name, Hash: ssoPasswortHash("nur-fuer-den-test-" + name)}
-		a.sso.konten = append(a.sso.konten, k)
+		a.sso.TestKontoDazu(k)
 		w := httptest.NewRecorder()
-		a.sso.lokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
+		a.sso.LokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
 		return append(w.Result().Cookies(), &http.Cookie{Name: "formular", Value: strings.Repeat("a", 32)})
 	}
 	a.admins = []string{"konto:chefin"}
@@ -61,7 +61,7 @@ func TestVerwaltungNurAdmins(t *testing.T) {
 	if code := ruf(chefin, "GET", "/sso/konten", nil); code != http.StatusOK {
 		t.Fatalf("Admin sieht die Konten nicht: %d", code)
 	}
-	vorher, _ := a.sso.konto("chefin")
+	vorher, _ := a.sso.Konto("chefin")
 	token := strings.Repeat("a", 32)
 	for _, f := range []struct {
 		methode, pfad string
@@ -81,7 +81,7 @@ func TestVerwaltungNurAdmins(t *testing.T) {
 			t.Errorf("Mitglied %s %s: %d statt 403", f.methode, f.pfad, code)
 		}
 	}
-	if nachher, da := a.sso.konto("chefin"); !da || nachher.Hash != vorher.Hash {
+	if nachher, da := a.sso.Konto("chefin"); !da || nachher.Hash != vorher.Hash {
 		t.Error("Mitglied konnte das Konto der Admin-Person verändern")
 	}
 }

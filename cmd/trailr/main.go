@@ -146,13 +146,13 @@ func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
 			}
 			r.Body = io.NopCloser(bytes.NewReader(roh))
 			var ok bool
-			if r, ok = a.sso.ausstellerVorab(w, r, roh); !ok {
+			if r, ok = a.sso.AusstellerVorab(w, r, roh); !ok {
 				return
 			}
 		}
 		// Erst sperren, dann prüfen: bis zum Speichern kann niemand die Rechte
 		// entziehen, auf die sich die Prüfung stützt.
-		a.verwaltung.fuehreAus(w, r, func(w http.ResponseWriter, r *http.Request) {
+		a.verwaltung.FuehreAus(w, r, func(w http.ResponseWriter, r *http.Request) {
 			if darf(w, r) {
 				h(w, r)
 			}

@@ -2,7 +2,10 @@ module trailr
 
 go 1.27.5
 
-require github.com/jackc/pgx/v5 v5.13.0
+require (
+	github.com/Dschonas04/baukasten v0.1.4
+	github.com/jackc/pgx/v5 v5.13.0
+)
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
