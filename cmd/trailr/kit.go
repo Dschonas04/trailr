@@ -3,22 +3,18 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"crypto/rand"
 	"embed"
-	"encoding/hex"
 	"encoding/json"
 	"html/template"
-	"io"
 	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -30,13 +26,6 @@ var schemaSQL string
 
 // version wird beim Bau gesetzt: -ldflags "-X main.version=v0.1.0".
 var version = "entwicklung"
-
-func umgebung(name, vorgabe string) string {
-	if v := os.Getenv(name); v != "" {
-		return v
-	}
-	return vorgabe
-}
 
 // datenbank verbindet sich und spielt das Schema ein. Das Schema ist
 // idempotent (IF NOT EXISTS), ein Neustart ändert nichts.
@@ -184,104 +173,7 @@ func (v Vorlagen) zeigen(w http.ResponseWriter, r *http.Request, seite string, d
 	}
 }
 
-// ---------- Formularschutz ----------
-
-// formToken: Double-Submit-Keks. Jedes Formular trägt den Wert als verstecktes
-// Feld, pruefeFormular vergleicht. Dazu prüft es die Herkunft.
-func formToken(w http.ResponseWriter, r *http.Request) string {
-	if k, err := r.Cookie("formular"); err == nil && len(k.Value) == 32 {
-		return k.Value
-	}
-	b := make([]byte, 16)
-	rand.Read(b)
-	t := hex.EncodeToString(b)
-	http.SetCookie(w, &http.Cookie{Name: "formular", Value: t, Path: "/", HttpOnly: true,
-		Secure: ssoSicher(r), SameSite: http.SameSiteLaxMode})
-	return t
-}
-
-func pruefeFormular(w http.ResponseWriter, r *http.Request) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 32<<20)
-	k, err := r.Cookie("formular")
-	if !ssoGleicheHerkunft(r) || err != nil || k.Value == "" || r.FormValue("token") != k.Value {
-		http.Error(w, "Das Formular ist abgelaufen. Bitte die Seite neu laden.", http.StatusForbidden)
-		return false
-	}
-	return true
-}
-
-// zurueck leitet nach einem Formular weiter, mit kurzer Meldung.
-func zurueck(w http.ResponseWriter, r *http.Request, ziel, hinweis string) {
-	if hinweis != "" {
-		if strings.Contains(ziel, "?") {
-			ziel += "&"
-		} else {
-			ziel += "?"
-		}
-		ziel += "hinweis=" + urlEscape(hinweis)
-	}
-	http.Redirect(w, r, ziel, http.StatusSeeOther)
-}
-
 func urlEscape(s string) string { return url.QueryEscape(s) }
-
-func alsJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(v)
-}
-
-// inhaltZuerst liest die ganze Anfrage, bevor Rechte geprüft werden. Sonst
-// könnte ein langsam geschicktes Formular den Entzug seiner Rechte überdauern.
-func inhaltZuerst(w http.ResponseWriter, r *http.Request) bool {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Body == nil {
-		return true
-	}
-	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<16))
-	if err != nil {
-		http.Error(w, "Die Anfrage ist unvollständig oder zu groß", http.StatusBadRequest)
-		return false
-	}
-	r.Body = io.NopCloser(bytes.NewReader(b))
-	return true
-}
-
-// ---------- Kopfzeilen ----------
-
-func sicherheitskopf(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		k := w.Header()
-		k.Set("X-Content-Type-Options", "nosniff")
-		k.Set("Referrer-Policy", "same-origin")
-		if k.Get("X-Frame-Options") == "" {
-			k.Set("X-Frame-Options", "SAMEORIGIN")
-		}
-		if k.Get("Content-Security-Policy") == "" {
-			k.Set("Content-Security-Policy", cspStandard)
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-var cspStandard = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'self'"
-
-// nurAngemeldet schützt die App. Solange weder SSO noch ein Konto
-// eingerichtet ist, führt jeder Weg zur Einrichtung des ersten Kontos: eine
-// frisch gestartete App ist nie offen.
-func nurAngemeldet(s *SSO, n http.Handler) http.Handler {
-	geschuetzt := s.Schutz(n)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.Geschuetzt() && !s.Notaus() && !s.IstFrei(r.URL.Path) {
-			if strings.HasPrefix(r.URL.Path, "/api/") {
-				alsJSON(w, http.StatusUnauthorized, map[string]string{"fehler": "Anmeldung noch nicht eingerichtet"})
-				return
-			}
-			http.Redirect(w, r, "/sso/konten?"+r.URL.RawQuery, http.StatusFound)
-			return
-		}
-		geschuetzt.ServeHTTP(w, r)
-	})
-}
 
 // statisch liefert web/statisch aus (CSS, JS, Bilder).
 func statisch() http.Handler {
@@ -308,4 +200,15 @@ func logo(w http.ResponseWriter, _ *http.Request) {
 	w.Write(b)
 }
 
-func gesund(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) }
+// Formularschutz, Kopfzeilen, Zugangsschutz und Healthcheck kommen aus dem Baukasten.
+var (
+	umgebung        = web.Umgebung
+	formToken       = web.FormToken
+	pruefeFormular  = web.PruefeFormular
+	zurueck         = web.Zurueck
+	alsJSON         = web.AlsJSON
+	inhaltZuerst    = web.InhaltZuerst
+	sicherheitskopf = web.Sicherheitskopf
+	nurAngemeldet   = web.NurAngemeldet
+	gesund          = web.Gesund
+)
