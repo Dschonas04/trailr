@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"trailr/internal/ereignis"
+
+	"github.com/Dschonas04/baukasten/sso"
 )
 
 func TestAlarmGrenzenJeHost(t *testing.T) {
@@ -19,7 +21,7 @@ func TestAlarmGrenzenJeHost(t *testing.T) {
 	}
 	a.alarme = &Alarme{seit: time.Now().Add(-time.Hour)}
 	a.v = ladeVorlagen()
-	a.sso = NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")
+	a.sso = sso.NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")
 	nr := 0
 	an := func(wer string, vor time.Duration) ereignis.Ereignis {
 		nr++

@@ -16,6 +16,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/Dschonas04/baukasten/sso"
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5"
 
 	"trailr/internal/ereignis"
@@ -29,29 +31,29 @@ var hostMuster = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.\-]{0,62}$`)
 func (a *App) lieferung(w http.ResponseWriter, r *http.Request, host string) {
 	var l ereignis.Lieferung
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<20)).Decode(&l); err != nil {
-		alsJSON(w, 400, map[string]string{"fehler": "unlesbar"})
+		web.AlsJSON(w, 400, map[string]string{"fehler": "unlesbar"})
 		return
 	}
 	// Der Host kommt aus dem Schlüssel, nicht aus dem Paket.
 	if l.Host != host || len(l.Ereignisse) > 5000 {
-		alsJSON(w, 400, map[string]string{"fehler": "Host oder Menge ungültig"})
+		web.AlsJSON(w, 400, map[string]string{"fehler": "Host oder Menge ungültig"})
 		return
 	}
 	ctx := r.Context()
 	tx, err := a.db.Begin(ctx)
 	if err != nil {
-		alsJSON(w, 500, map[string]string{"fehler": err.Error()})
+		web.AlsJSON(w, 500, map[string]string{"fehler": err.Error()})
 		return
 	}
 	defer tx.Rollback(ctx)
 	var hostID, vorher string
 	if err := tx.QueryRow(ctx, `INSERT INTO hosts (name, zuletzt, agent, kette_anfang) VALUES ($1, now(), $2, '')
 		ON CONFLICT (name) DO UPDATE SET zuletzt = now(), agent = $2 RETURNING id::text`, l.Host, feldWert(l.Agent, 40)).Scan(&hostID); err != nil {
-		alsJSON(w, 500, map[string]string{"fehler": err.Error()})
+		web.AlsJSON(w, 500, map[string]string{"fehler": err.Error()})
 		return
 	}
 	if err := tx.QueryRow(ctx, `SELECT letzter_hash FROM hosts WHERE id = $1::uuid FOR UPDATE`, hostID).Scan(&vorher); err != nil {
-		alsJSON(w, 500, map[string]string{"fehler": err.Error()})
+		web.AlsJSON(w, 500, map[string]string{"fehler": err.Error()})
 		return
 	}
 	neu := 0
@@ -85,7 +87,7 @@ func (a *App) lieferung(w http.ResponseWriter, r *http.Request, host string) {
 			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (host, kennung) DO NOTHING`,
 			hostID, e.Kennung, e.Zeit, e.Art, e.Benutzer, e.Als, e.Sitzung, e.Quelle, e.Erfolg, e.Text, daten, vorher, h)
 		if err != nil {
-			alsJSON(w, 500, map[string]string{"fehler": err.Error()})
+			web.AlsJSON(w, 500, map[string]string{"fehler": err.Error()})
 			return
 		}
 		if tag.RowsAffected() == 1 {
@@ -97,19 +99,19 @@ func (a *App) lieferung(w http.ResponseWriter, r *http.Request, host string) {
 	if a.alarme != nil && len(angenommen) > 0 {
 		if err := a.alarme.bewerten(ctx, tx, hostID, l.Host, angenommen); err != nil {
 			log.Printf("Lieferung von %s, Alarme: %v", l.Host, err)
-			alsJSON(w, 500, map[string]string{"fehler": "Datenbank"})
+			web.AlsJSON(w, 500, map[string]string{"fehler": "Datenbank"})
 			return
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE hosts SET letzter_hash = $2 WHERE id = $1::uuid`, hostID, vorher); err != nil {
-		alsJSON(w, 500, map[string]string{"fehler": err.Error()})
+		web.AlsJSON(w, 500, map[string]string{"fehler": err.Error()})
 		return
 	}
 	if err := tx.Commit(ctx); err != nil {
-		alsJSON(w, 500, map[string]string{"fehler": err.Error()})
+		web.AlsJSON(w, 500, map[string]string{"fehler": err.Error()})
 		return
 	}
-	alsJSON(w, 200, map[string]int{"angenommen": neu})
+	web.AlsJSON(w, 200, map[string]int{"angenommen": neu})
 }
 
 func gueltigeArt(a string) bool {
@@ -278,21 +280,18 @@ func (z Zeile) Klasse() string {
 }
 
 func (a *App) hosts(ctx context.Context) []Host {
-	rows, err := a.db.Query(ctx, `SELECT h.id::text, h.name, h.agent, h.zuletzt,
+	rows, _ := a.db.Query(ctx, `SELECT h.id::text, h.name, h.agent, h.zuletzt,
 		(SELECT count(*) FROM ereignisse e WHERE e.host = h.id AND e.zeit > now() - interval '24 hours'),
 		(SELECT count(*) FROM ereignisse e WHERE e.host = h.id AND e.zeit > now() - interval '24 hours' AND NOT e.erfolg),
 		(SELECT count(DISTINCT e.benutzer) FROM ereignisse e WHERE e.host = h.id AND e.zeit > now() - interval '24 hours')
 		FROM hosts h ORDER BY h.name`)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (h Host, err error) {
+		err = z.Scan(&h.ID, &h.Name, &h.Agent, &h.Zuletzt, &h.Heute, &h.Fehl, &h.Benutzer)
+		return h, err
+	})
 	if err != nil {
+		log.Printf("Hosts: %v", err)
 		return nil
-	}
-	defer rows.Close()
-	var l []Host
-	for rows.Next() {
-		var h Host
-		if rows.Scan(&h.ID, &h.Name, &h.Agent, &h.Zuletzt, &h.Heute, &h.Fehl, &h.Benutzer) == nil {
-			l = append(l, h)
-		}
 	}
 	return l
 }
@@ -408,16 +407,10 @@ func (a *App) ereignisse(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	benutzer := []string{}
-	rows, err := a.db.Query(r.Context(), `SELECT DISTINCT benutzer FROM ereignisse WHERE zeit > now() - interval '30 days' ORDER BY 1 LIMIT 200`)
-	if err == nil {
-		for rows.Next() {
-			var b string
-			if rows.Scan(&b) == nil {
-				benutzer = append(benutzer, b)
-			}
-		}
-		rows.Close()
+	rows, _ := a.db.Query(r.Context(), `SELECT DISTINCT benutzer FROM ereignisse WHERE zeit > now() - interval '30 days' ORDER BY 1 LIMIT 200`)
+	benutzer, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		log.Printf("Benutzerliste: %v", err)
 	}
 	a.v.zeigen(w, r, "ereignisse", a.daten(r, "Ereignisse", "ereignisse", map[string]any{
 		"Liste": l, "F": f, "Hosts": a.hosts(r.Context()), "Arten": ereignis.Arten, "Benutzer": benutzer,
@@ -537,7 +530,7 @@ func (a *App) pruefenSeite(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) einrichten(w http.ResponseWriter, r *http.Request) {
 	schema := "http"
-	if ssoSicher(r) {
+	if sso.Sicher(r) {
 		schema = "https"
 	}
 	// Der Schlüssel eines Hosts wird hier ausgerechnet: der Hauptschlüssel

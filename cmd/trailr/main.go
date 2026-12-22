@@ -19,15 +19,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type App struct {
 	// verwaltung: Änderungen an Konten, Rollen und Anmeldung laufen nacheinander.
-	verwaltung Sperre
+	verwaltung sso.Sperre
 	admins     []string // Vorgabe des Betreibers
 	db         *pgxpool.Pool
-	sso        *SSO
+	sso        *sso.SSO
 	v          Vorlagen
 	schluessel string // Agent-Schlüssel
 	tage       int    // Aufbewahrung
@@ -41,24 +43,24 @@ func main() {
 	defer stop()
 
 	a := &App{
-		db:         datenbank(ctx, umgebung("TRAILR_DB", "postgres://trailr:trailr@localhost:5432/trailr?sslmode=disable")),
-		sso:        NeuesSSO("Trailr", umgebung("TRAILR_SSO_DATEI", "./einstellungen/sso.json"), "TRAILR_SSO_AUS"),
+		db:         datenbank(ctx, web.Umgebung("TRAILR_DB", "postgres://trailr:trailr@localhost:5432/trailr?sslmode=disable")),
+		sso:        sso.NeuesSSO("Trailr", web.Umgebung("TRAILR_SSO_DATEI", "./einstellungen/sso.json"), "TRAILR_SSO_AUS"),
 		v:          ladeVorlagen(),
-		schluessel: umgebung("TRAILR_AGENT_SCHLUESSEL", ""),
-		tage:       zahl(umgebung("TRAILR_AUFBEWAHRUNG_TAGE", "365")),
-		agentDatei: umgebung("TRAILR_AGENT_DATEI", "/usr/local/share/trailr/trailr-agent"),
+		schluessel: web.Umgebung("TRAILR_AGENT_SCHLUESSEL", ""),
+		tage:       zahl(web.Umgebung("TRAILR_AUFBEWAHRUNG_TAGE", "365")),
+		agentDatei: web.Umgebung("TRAILR_AGENT_DATEI", "/usr/local/share/trailr/trailr-agent"),
 	}
 	if len(a.schluessel) < 24 {
 		log.Fatal("TRAILR_AGENT_SCHLUESSEL fehlt oder ist kürzer als 24 Zeichen")
 	}
 	// Agenten liefern mit eigenem Schlüssel, ohne Sitzung; das Programm des
 	// Agenten ist kein Geheimnis.
-	a.admins = adminListe(umgebung("TRAILR_ADMIN", ""))
+	a.admins = adminListe(web.Umgebung("TRAILR_ADMIN", ""))
 	a.sso.ErstesKonto = a.ersterAdmin
 	a.sso.KontoWeg = a.adminEntziehen
 	a.sso.Frei = []string{"/statisch/", "/healthz", "/api/lieferung", "/agent/"}
 	a.alarme = neueAlarme()
-	if port := umgebung("TRAILR_MTLS_PORT", ""); port != "" {
+	if port := web.Umgebung("TRAILR_MTLS_PORT", ""); port != "" {
 		if err := a.mtlsStarten(ctx, port); err != nil {
 			log.Fatalf("mTLS: %v", err)
 		}
@@ -67,7 +69,7 @@ func main() {
 	go a.aufraeumen(ctx)
 	go a.alarmLauf(ctx)
 
-	adresse := ":" + umgebung("TRAILR_PORT", "8400")
+	adresse := ":" + web.Umgebung("TRAILR_PORT", "8400")
 	srv := &http.Server{Addr: adresse, Handler: a.wege(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("Trailr %s lauscht auf %s", version, adresse)
@@ -83,14 +85,14 @@ func main() {
 
 func (a *App) wege() http.Handler {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /healthz", gesund)
-	m.HandleFunc("GET /favicon.svg", logo)
-	m.HandleFunc("GET /favicon.ico", logo)
-	m.Handle("GET /statisch/", statisch())
+	m.HandleFunc("GET /healthz", web.Gesund)
+	m.HandleFunc("GET /favicon.svg", web.Logo(webDateien))
+	m.HandleFunc("GET /favicon.ico", web.Logo(webDateien))
+	m.Handle("GET /statisch/", web.Statisch(webDateien))
 	a.sso.Wege(m, a.angemeldet)
 	m.HandleFunc("POST /api/lieferung", a.agentPruefen(func(w http.ResponseWriter, r *http.Request, host string) {
 		if a.nurMTLS {
-			alsJSON(w, http.StatusForbidden, map[string]string{"fehler": "Lieferungen nur per mTLS"})
+			web.AlsJSON(w, http.StatusForbidden, map[string]string{"fehler": "Lieferungen nur per mTLS"})
 			return
 		}
 		a.lieferung(w, r, host)
@@ -103,7 +105,7 @@ func (a *App) wege() http.Handler {
 	m.HandleFunc("GET /ereignisse", a.ereignisse)
 	m.HandleFunc("GET /pruefen", a.pruefenSeite)
 	m.HandleFunc("GET /einrichten", a.nurAdmin(a.einrichten))
-	return sicherheitskopf(nurAngemeldet(a.sso, m))
+	return web.Sicherheitskopf(web.NurAngemeldet(a.sso, m))
 }
 
 func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
@@ -124,7 +126,7 @@ func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
 		return true
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !inhaltZuerst(w, r) {
+		if !web.InhaltZuerst(w, r) {
 			return
 		}
 		// Lesen und Testen ändern nichts und brauchen keine Sperre.
@@ -173,7 +175,7 @@ func (a *App) agentPruefen(h func(http.ResponseWriter, *http.Request, string)) h
 		host := r.Header.Get("X-Trailr-Host")
 		k := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !hostMuster.MatchString(host) || subtle.ConstantTimeCompare([]byte(k), []byte(hostSchluessel(a.schluessel, host))) != 1 {
-			alsJSON(w, http.StatusUnauthorized, map[string]string{"fehler": "Agent-Schlüssel falsch"})
+			web.AlsJSON(w, http.StatusUnauthorized, map[string]string{"fehler": "Agent-Schlüssel falsch"})
 			return
 		}
 		h(w, r, host)

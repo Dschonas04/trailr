@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/Dschonas04/baukasten/sso"
 )
 
 // langsam ist ein Browser, der seine Antwort nicht abholt.
@@ -21,7 +23,7 @@ func (l langsam) Write(b []byte) (int, error) {
 }
 
 func TestLangsamerBrowserHaeltDieSperreNicht(t *testing.T) {
-	a := &App{sso: NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
+	a := &App{sso: sso.NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
 	h := a.angemeldet(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	r := httptest.NewRequest("POST", "/sso/konten?code="+a.sso.Einrichtcode(), http.NoBody)
 	w := langsam{httptest.NewRecorder(), make(chan struct{}), make(chan struct{})}

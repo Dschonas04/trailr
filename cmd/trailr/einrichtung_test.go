@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -36,7 +37,7 @@ func TestWerAdminWird(t *testing.T) {
 			t.Fatal(err)
 		}
 		a := &App{db: db, v: ladeVorlagen(),
-			sso: NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
+			sso: sso.NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
 		a.sso.ErstesKonto = a.ersterAdmin
 		return a
 	}
@@ -55,9 +56,9 @@ func TestWerAdminWird(t *testing.T) {
 	}
 	const aussteller = "https://anbieter.example/realms/pruefung"
 	perSSO := func(a *App, sub string) []*http.Cookie {
-		a.sso.TestKonfig(SSOKonfig{Aktiv: true, Aussteller: aussteller, ClientID: "app"})
+		a.sso.TestKonfig(sso.SSOKonfig{Aktiv: true, Aussteller: aussteller, ClientID: "app"})
 		w := httptest.NewRecorder()
-		a.sso.Setzen(w, httptest.NewRequest("GET", "/", nil), ssoKeks, ssoSitzung{SSONutzer: SSONutzer{Kennung: sub, Nutzer: "irgendwer"},
+		a.sso.Setzen(w, httptest.NewRequest("GET", "/", nil), sso.Keks, sso.Sitzung{SSONutzer: sso.SSONutzer{Kennung: sub, Nutzer: "irgendwer"},
 			Aussteller: aussteller, ClientID: "app", Bis: time.Now().Add(time.Hour).Unix()}, time.Hour)
 		return w.Result().Cookies()
 	}

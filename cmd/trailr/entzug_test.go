@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -67,7 +68,7 @@ func TestRechteEndenMitDemKonto(t *testing.T) {
 			t.Fatal(err)
 		}
 		a := &App{db: db, v: ladeVorlagen(),
-			sso: NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
+			sso: sso.NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")}
 		a.sso.ErstesKonto = a.ersterAdmin
 		a.sso.KontoWeg = a.adminEntziehen
 		code := ruf(a, "GET", "/sso/konten?code="+a.sso.Einrichtcode(), nil, nil, nil).Result().Cookies()
@@ -82,7 +83,7 @@ func TestRechteEndenMitDemKonto(t *testing.T) {
 		a, chefin := einrichten(t)
 		ruf(a, "POST", "/sso/konten", konto("zweite"), chefin, nil)
 		ruf(a, "POST", "/sso/konten/loeschen", url.Values{"name": {"chefin"}}, chefin, nil)
-		k := ssoKonto{Name: "chefin", Hash: ssoPasswortHash("ein-anderer-mensch")}
+		k := sso.Konto{Name: "chefin", Hash: sso.PasswortHash("ein-anderer-mensch")}
 		a.sso.TestKontoDazu(k)
 		w := httptest.NewRecorder()
 		a.sso.LokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)

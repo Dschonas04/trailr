@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5"
 
 	"trailr/internal/ereignis"
@@ -58,16 +59,16 @@ type melder struct {
 
 func neueAlarme() *Alarme {
 	al := &Alarme{seit: time.Now().Add(-time.Hour)}
-	if s := umgebung("TRAILR_ARBEITSZEIT", ""); s != "" {
+	if s := web.Umgebung("TRAILR_ARBEITSZEIT", ""); s != "" {
 		var ok bool
 		if al.von, al.bis, ok = arbeitszeit(s); !ok {
 			log.Fatal("TRAILR_ARBEITSZEIT erwartet Stunden wie 7-20")
 		}
 	}
-	if token, chat := umgebung("TRAILR_TELEGRAM_TOKEN", ""), umgebung("TRAILR_TELEGRAM_CHAT", ""); token != "" && chat != "" {
+	if token, chat := web.Umgebung("TRAILR_TELEGRAM_TOKEN", ""), web.Umgebung("TRAILR_TELEGRAM_CHAT", ""); token != "" && chat != "" {
 		al.melder = append(al.melder, melder{"Telegram", telegram("https://api.telegram.org", token, chat)})
 	}
-	if m, an := neuerMailer(), umgebung("TRAILR_ALARM_AN", ""); m != nil && an != "" {
+	if m, an := neuerMailer(), web.Umgebung("TRAILR_ALARM_AN", ""); m != nil && an != "" {
 		al.melder = append(al.melder, melder{"Mail", func(ctx context.Context, text string) error {
 			return m.senden(ctx, an, "Trailr: Alarm", text)
 		}})

@@ -10,6 +10,8 @@ import (
 	"net/smtp"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 // Mailer schickt Alarme. Ohne TRAILR_SMTP gibt es keinen.
@@ -18,12 +20,12 @@ type Mailer struct {
 }
 
 func neuerMailer() *Mailer {
-	s := umgebung("TRAILR_SMTP", "")
+	s := web.Umgebung("TRAILR_SMTP", "")
 	if s == "" {
 		return nil
 	}
-	m := &Mailer{server: s, nutzer: umgebung("TRAILR_SMTP_NUTZER", ""),
-		kennwort: umgebung("TRAILR_SMTP_KENNWORT", ""), absender: umgebung("TRAILR_ABSENDER", "")}
+	m := &Mailer{server: s, nutzer: web.Umgebung("TRAILR_SMTP_NUTZER", ""),
+		kennwort: web.Umgebung("TRAILR_SMTP_KENNWORT", ""), absender: web.Umgebung("TRAILR_ABSENDER", "")}
 	if m.absender == "" {
 		m.absender = m.nutzer
 	}

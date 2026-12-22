@@ -5,12 +5,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Dschonas04/baukasten/sso"
 )
 
 // Vorprüfung und Speichern lesen gleich: was die Prüfung nicht versteht, kommt
 // nicht bis zur Sperre, und unter der Sperre fragt niemand den Anbieter.
 func TestVorpruefungFaelltGeschlossen(t *testing.T) {
-	s := NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")
+	s := sso.NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")
 	for _, roh := range []string{
 		`{"aktiv":true,"aussteller":"https://anbieter.example","clientId":"app"} muell`,
 		`{"aktiv":true,"aussteller":"https://anbieter.example"}{}`,

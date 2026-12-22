@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"trailr/internal/ereignis"
+
+	"github.com/Dschonas04/baukasten/sso"
 )
 
 func TestJedesKontoBleibtSichtbar(t *testing.T) {
@@ -62,7 +64,7 @@ func TestJedesKontoBleibtSichtbar(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.v = ladeVorlagen()
-	a.sso = NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")
+	a.sso = sso.NeuesSSO("Trailr", filepath.Join(t.TempDir(), "sso.json"), "TRAILR_TEST_SSO_AUS")
 	hol := func(adresse string) string {
 		w := httptest.NewRecorder()
 		a.alarmeSeite(w, httptest.NewRequest("GET", adresse, nil))

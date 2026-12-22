@@ -10,6 +10,8 @@ import (
 	"os"
 	"slices"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 // Mit TRAILR_MTLS_PORT nimmt Trailr Lieferungen nur noch dort an: mit dem
@@ -27,10 +29,10 @@ func zertifikatPasst(r *http.Request, host string) bool {
 
 func (a *App) mtlsWege() http.Handler {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /healthz", gesund)
+	m.HandleFunc("GET /healthz", web.Gesund)
 	m.HandleFunc("POST /api/lieferung", a.agentPruefen(func(w http.ResponseWriter, r *http.Request, host string) {
 		if !zertifikatPasst(r, host) {
-			alsJSON(w, http.StatusForbidden, map[string]string{"fehler": "Das Zertifikat gehört nicht zu diesem Host"})
+			web.AlsJSON(w, http.StatusForbidden, map[string]string{"fehler": "Das Zertifikat gehört nicht zu diesem Host"})
 			return
 		}
 		a.lieferung(w, r, host)
@@ -63,7 +65,7 @@ func mtlsKonfig(zertifikat, schluessel, ca string) (*tls.Config, error) {
 }
 
 func (a *App) mtlsStarten(ctx context.Context, port string) error {
-	k, err := mtlsKonfig(umgebung("TRAILR_MTLS_ZERTIFIKAT", ""), umgebung("TRAILR_MTLS_SCHLUESSELDATEI", ""), umgebung("TRAILR_MTLS_CA", ""))
+	k, err := mtlsKonfig(web.Umgebung("TRAILR_MTLS_ZERTIFIKAT", ""), web.Umgebung("TRAILR_MTLS_SCHLUESSELDATEI", ""), web.Umgebung("TRAILR_MTLS_CA", ""))
 	if err != nil {
 		return err
 	}
