@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Neues Aussehen aus dem Baukasten: farbige Seitenleiste, gerade Kanten, dichtere Tabellen, hell oder dunkel. Der Ton Grauweiß entfällt. Rahmen und Stil sind keine eigene Kopie mehr.
 - Anmeldung, eigene Konten und die Sperre der Verwaltung kommen aus dem gemeinsamen Baustein github.com/Dschonas04/baukasten (sso), nicht mehr als eigene Kopie.
 - Aussehen und Bedienung wie Nexora: Seitenleiste links (einklappen mit Strg+\, Breite ziehen), Grundton grau, weiß oder dunkel und Akzentfarbe im Kontomenü.
 - Sicherheit: Viele Anmeldungen eines Kontos verdecken keine eines anderen, root hat einen eigenen Anteil. Je Host und Stunde gibt es feste Grenzen.
