@@ -3,7 +3,7 @@ module trailr
 go 1.27.5
 
 require (
-	github.com/Dschonas04/baukasten v0.7.0
+	github.com/Dschonas04/baukasten v0.8.0
 	github.com/jackc/pgx/v5 v5.13.0
 )
 
