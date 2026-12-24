@@ -1,0 +1,139 @@
+name: veröffentlichen
+
+# Ein Tag v* baut die Images für amd64 und arm64, schiebt sie nach ghcr.io
+# und, wenn die Secrets DOCKERHUB_USERNAME und DOCKERHUB_TOKEN gesetzt sind,
+# mit denselben Tags auch nach Docker Hub,
+# und legt das Release mit dem passenden Abschnitt aus CHANGELOG.md an.
+# Von Hand gestartet entsteht nur der Stand „edge“.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: veroeffentlichen-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: ${{ matrix.image.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - name: trailr
+            context: .
+            file: Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Besitzer klein schreiben
+        env:
+          OWNER_RAW: ${{ github.repository_owner }}
+        run: echo "OWNER=${OWNER_RAW,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bei Docker Hub anmelden
+        if: env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Ziele
+        id: ziele
+        env:
+          NAME: ${{ matrix.image.name }}
+        run: |
+          {
+            echo "liste<<ENDE"
+            echo "ghcr.io/${OWNER}/${NAME}"
+            if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+              echo "docker.io/${DOCKERHUB_USERNAME,,}/${NAME}"
+            fi
+            echo "ENDE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Namen und Tags
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ steps.ziele.outputs.liste }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' }}
+
+      - name: Version
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          case "$REF" in v*) echo "VERSION=${REF#v}" >> "$GITHUB_ENV" ;; *) echo "VERSION=edge-${GITHUB_SHA::7}" >> "$GITHUB_ENV" ;; esac
+
+      - name: Bauen und hochladen
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.image.context }}
+          file: ${{ matrix.image.file }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: VERSION=${{ env.VERSION }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=registry,ref=ghcr.io/${{ env.OWNER }}/${{ matrix.image.name }}:buildcache
+          cache-to: type=registry,ref=ghcr.io/${{ env.OWNER }}/${{ matrix.image.name }}:buildcache,mode=max
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            /^## / { if (an) exit; an = ($2 == v || $2 == v ":" || $2 == "[" v "]"); next }
+            an
+          ' CHANGELOG.md > notizen.md 2>/dev/null || true
+          {
+            echo
+            echo "Images: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/<name>:${version}\` (amd64, arm64), siehe README."
+          } >> notizen.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notizen.md
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notizen.md --verify-tag
+          fi

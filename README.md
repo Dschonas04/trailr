@@ -78,7 +78,13 @@ TRAILR_TEST_DB=postgres://.../pruef_trailr go test -p 1 ./...
 make agent-pruefsumme   # nach jeder Änderung am Agenten in die Rolle eintragen
 ```
 
-Go 1.27.4, PostgreSQL 17.
+Go 1.27, PostgreSQL 17.
+
+## Fertiges Image
+
+`ghcr.io/dschonas04/trailr` gibt es für amd64 und arm64, Tags `latest`, `0.1` und die
+volle Version. In `docker-compose.yml` steht dann `image: ghcr.io/dschonas04/trailr:0.1`
+statt `build: .`.
 
 ## Lizenz
 
