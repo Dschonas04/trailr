@@ -2,7 +2,7 @@
 
 ## Unveröffentlicht
 
-- Baukasten 0.14.0: gemeinsames Designsystem. Labels sind normaler Text mit einem kleinen farbigen Zeichen davor, Meldungen neutral mit Strich links. Keine bunte Schrift mehr.
+- Baukasten 0.14.1: gemeinsames Designsystem. Labels sind normaler Text mit einem kleinen farbigen Zeichen davor, Meldungen neutral mit Strich links. Keine bunte Schrift mehr.
 - Ereignisse: Filter mit beschrifteten Feldern in einer Karte, dazu „Zurücksetzen“.
 - Agent einrichten in Abschnitten, Leeransichten mit Hinweis, Zahlen in Tabellen rechts.
 
