@@ -1,17 +1,23 @@
 {{define "inhalt"}}
-<h1>Agent einrichten</h1>
-<div class="karte">
+<div class="leiste"><h1>Agent einrichten</h1></div>
+<section class="karte">
+<h2>So arbeitet er</h2>
 <p>Der Agent ist ein einzelnes Programm. Er liest SSH-Anmeldungen und Sitzungen aus dem Journal und aus auditd sudo, su, ausgeführte Befehle und Änderungen an überwachten Pfaden. Ohne auditd fehlen sudo und su: im Journal könnte sie jeder vortäuschen. Was nicht ankommt, puffert er und schickt es später.</p>
 <p>Ohne Server geht es auch: mit <span class="code">TRAILR_ORDNER=/var/log/trailr</span> legt der Agent die Trails selbst ab, lesen mit <span class="code">trailr-agent zeigen</span>, prüfen mit <span class="code">trailr-agent pruefen</span>.</p>
 <p>Mit Ansible geht es am einfachsten: Rolle <span class="code">agent/ansible/trailr_agent</span>, sie rechnet den Schlüssel je Host selbst aus und prüft die Prüfsumme gegen den Wert in der Rolle.</p>
-<form method="get" action="/einrichten" class="zeile">
-  <label>Hostname <input name="host" value="{{.D.Host}}" placeholder="vm-debian-docker" required pattern="[A-Za-z0-9][A-Za-z0-9.\-]{0,62}"></label>
-  <button>Befehle für diesen Host</button>
+</section>
+<section class="karte">
+<h2>Host wählen</h2>
+{{with .D.Fehler}}<div class="fehler" role="alert">{{.}}</div>{{end}}
+<form method="get" action="/einrichten">
+  <label for="host">Hostname</label>
+  <div class="hostwahl"><input type="text" id="host" name="host" value="{{.D.Host}}" placeholder="vm-debian-docker" required pattern="[A-Za-z0-9][A-Za-z0-9.\-]{0,62}">
+  <button class="primaer">Befehle zeigen</button></div>
 </form>
-{{with .D.Fehler}}<p class="fehler">{{.}}</p>{{end}}
-</div>
+</section>
 {{if .D.Schluessel}}
-<div class="karte">
+<section class="karte">
+<h2>Befehle für {{.D.Host}}</h2>
 <p>Auf <b>{{.D.Host}}</b> als root ausführen. Der Schlüssel gilt nur für diesen Host.</p>
 <pre class="code">curl -fsSo /usr/local/bin/trailr-agent {{.D.Server}}/agent/trailr-agent
 echo "&lt;Prüfsumme aus agent/ansible/trailr_agent/defaults/main.yml&gt;  /usr/local/bin/trailr-agent" | sha256sum -c
@@ -30,7 +36,7 @@ augenrules --load
 cp agent/ansible/trailr_agent/files/trailr-agent.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now trailr-agent</pre>
-</div>
+</section>
 {{end}}
 <p class="muted klein">Die Prüfsumme bitte aus dem Repository nehmen, nicht von diesem Server: sonst prüft der Server sich selbst. Der Agent läuft als eigener Benutzer <span class="code">trailr</span> und darf nur lesen. Ereignisse werden {{.D.Tage}} Tage aufbewahrt.</p>
 {{end}}

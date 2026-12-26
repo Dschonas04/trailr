@@ -9,15 +9,14 @@
 </div>
 <div class="raster">
   {{range .D.Hosts}}
-  <a class="karte" href="/ereignisse?host={{.Name}}" style="text-decoration:none">
-    <div class="leiste" style="margin:0"><strong style="margin-right:auto">{{.Name}}</strong>{{if .Still}}<span class="pille warn">still</span>{{else}}<span class="pille gut">liefert</span>{{end}}</div>
-    <div class="muted klein">{{.Heute}} Ereignisse in 24 h · {{.Benutzer}} Benutzer{{if .Fehl}} · <span style="color:var(--schlecht)">{{.Fehl}} Fehlschläge</span>{{end}}</div>
+  <a class="karte host" href="/ereignisse?host={{.Name}}">
+    <div class="hostkopf"><strong>{{.Name}}</strong>{{if .Still}}<span class="pille warn">still</span>{{else}}<span class="pille gut">liefert</span>{{end}}</div>
+    <div class="muted klein">{{.Heute}} Ereignisse in 24 h · {{.Benutzer}} Benutzer{{if .Fehl}} · {{.Fehl}} Fehlschläge{{end}}</div>
     <div class="muted klein">zuletzt {{if .Zuletzt}}{{datum .Zuletzt}}{{else}}nie{{end}}{{if .Agent}} · Agent {{.Agent}}{{end}}</div>
   </a>
   {{end}}
 </div>
-{{else}}<div class="leer">Noch kein Host liefert. {{if $.Admin}}<a href="/einrichten">Agent einrichten</a>{{end}}</div>{{end}}
+{{else}}<div class="leer"><strong>Noch kein Host liefert</strong>Ein Agent je Host schickt die Ereignisse hierher.{{if $.Admin}}<br><a class="knopf primaer" href="/einrichten">Agent einrichten</a>{{end}}</div>{{end}}
 {{if .D.Fehl}}<h2>Letzte Fehlschläge</h2>{{template "tabelle" .D.Fehl}}{{end}}
-<h2>Letzte Ereignisse</h2>
-{{if .D.Letzte}}{{template "tabelle" .D.Letzte}}{{else}}<div class="muted">Noch nichts.</div>{{end}}
+{{if .D.Letzte}}<h2>Letzte Ereignisse</h2>{{template "tabelle" .D.Letzte}}{{else if .D.Hosts}}<h2>Letzte Ereignisse</h2><div class="leer"><strong>Noch keine Ereignisse</strong>Sie erscheinen, sobald ein Host liefert.</div>{{end}}
 {{end}}

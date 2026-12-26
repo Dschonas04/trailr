@@ -1,17 +1,21 @@
 {{define "inhalt"}}
 {{$d := .D}}
-<div class="leiste"><h1>Ereignisse</h1><a class="knopf" href="{{$d.CSV}}">CSV</a><a class="knopf" href="{{$d.JSON}}">JSON</a></div>
-<form class="filter" method="get" action="/ereignisse">
-  <select name="host" aria-label="Host"><option value="">Alle Hosts</option>{{range $d.Hosts}}<option{{if eq .Name $d.F.Host}} selected{{end}}>{{.Name}}</option>{{end}}</select>
-  <select name="benutzer" aria-label="Benutzer"><option value="">Alle Benutzer</option>{{range $d.Benutzer}}<option{{if eq . $d.F.Benutzer}} selected{{end}}>{{.}}</option>{{end}}</select>
-  <select name="art" aria-label="Art"><option value="">Alle Arten</option>{{range $d.Arten}}<option{{if eq . $d.F.Art}} selected{{end}}>{{.}}</option>{{end}}</select>
-  <input type="search" name="q" value="{{$d.F.Suche}}" placeholder="Befehl, Pfad, IP" style="min-width:180px">
-  <input type="datetime-local" name="von" value="{{$d.F.Von}}" aria-label="von">
-  <input type="datetime-local" name="bis" value="{{$d.F.Bis}}" aria-label="bis">
-  <label style="margin:0;align-self:center"><input type="checkbox" name="fehl" value="ja"{{if $d.F.Fehl}} checked{{end}}> nur Fehlschläge</label>
-  {{if $d.F.Sitzung}}<input type="hidden" name="sitzung" value="{{$d.F.Sitzung}}"><span class="pille info">Sitzung {{$d.F.Sitzung}}</span>{{end}}
-  <button>Filtern</button>
+<div class="leiste"><h1>Ereignisse</h1><a class="knopf" href="{{$d.CSV}}">{{symbol "download"}}CSV</a><a class="knopf" href="{{$d.JSON}}">{{symbol "download"}}JSON</a></div>
+<form class="karte suchform" method="get" action="/ereignisse">
+  <div class="feld-reihe">
+    <div><label for="host">Host</label><select id="host" name="host"><option value="">Alle Hosts</option>{{range $d.Hosts}}<option{{if eq .Name $d.F.Host}} selected{{end}}>{{.Name}}</option>{{end}}</select></div>
+    <div><label for="benutzer">Benutzer</label><select id="benutzer" name="benutzer"><option value="">Alle Benutzer</option>{{range $d.Benutzer}}<option{{if eq . $d.F.Benutzer}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="art">Art</label><select id="art" name="art"><option value="">Alle Arten</option>{{range $d.Arten}}<option{{if eq . $d.F.Art}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div><label for="von">Von</label><input type="datetime-local" id="von" name="von" value="{{$d.F.Von}}"></div>
+    <div><label for="bis">Bis</label><input type="datetime-local" id="bis" name="bis" value="{{$d.F.Bis}}"></div>
+  </div>
+  <div class="suchzeile">
+    <input type="search" name="q" value="{{$d.F.Suche}}" placeholder="Befehl, Pfad, IP" aria-label="Suchen">
+    <label class="schalter"><input type="checkbox" role="switch" name="fehl" value="ja"{{if $d.F.Fehl}} checked{{end}}> nur Fehlschläge</label>
+    {{if $d.F.Sitzung}}<input type="hidden" name="sitzung" value="{{$d.F.Sitzung}}"><span class="pille">Sitzung {{$d.F.Sitzung}}</span>{{end}}
+    <div class="knopfgruppe"><button>Filtern</button><a class="knopf leise" href="/ereignisse">Zurücksetzen</a></div>
+  </div>
 </form>
 {{if $d.Liste}}{{template "tabelle" $d.Liste}}{{if $d.Voll}}<p class="muted klein">Die neuesten 1000 Treffer. CSV und JSON enthalten bis 100.000.</p>{{end}}
-{{else}}<div class="leer">Keine Ereignisse für diesen Filter.</div>{{end}}
+{{else}}<div class="leer"><strong>Keine Ereignisse</strong>Für diesen Filter gibt es keine Treffer.</div>{{end}}
 {{end}}

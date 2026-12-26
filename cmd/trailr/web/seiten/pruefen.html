@@ -2,13 +2,15 @@
 <div class="leiste"><h1>Kette prüfen</h1><a class="knopf primaer" href="/pruefen?los=ja">Jetzt prüfen</a></div>
 <p class="muted">Jedes Ereignis trägt den Hash seines Vorgängers. Die Prüfung rechnet die Kette je Host nach: wurde ein Eintrag geändert, gelöscht oder eingeschoben, fällt es hier auf.</p>
 {{if .D.Gelaufen}}
-<table>
-  <tr><th>Host</th><th>Einträge</th><th>Ergebnis</th><th>Dauer</th></tr>
+<table class="ketten">
+  <thead><tr><th>Host</th><th class="zahl-spalte">Einträge</th><th>Ergebnis</th><th class="zahl-spalte">Dauer</th></tr></thead>
+  <tbody>
   {{range .D.Ergebnis}}
-  <tr><td>{{.Host}}</td><td>{{.Anzahl}}</td>
-    <td>{{if .OK}}<span class="pille gut">unverändert</span>{{else}}<span class="pille schlecht">{{.Grund}}</span>{{if .Bruch}}<div class="muted klein">bei Nr. {{.Bruch.ID}}, {{datum .Bruch.Zeit}}, {{.Bruch.Art}} {{.Bruch.Benutzer}}</div>{{end}}{{end}}</td>
-    <td class="muted">{{.Dauer}}</td></tr>
+  <tr class="zeile"><td>{{.Host}}</td><td class="zahl-spalte">{{.Anzahl}}</td>
+    <td>{{if .OK}}<span class="pille gut">unverändert</span>{{else}}<span class="pille schlecht grund">{{.Grund}}</span>{{if .Bruch}}<div class="muted klein">bei Nr. {{.Bruch.ID}}, {{datum .Bruch.Zeit}}, {{.Bruch.Art}} {{.Bruch.Benutzer}}</div>{{end}}{{end}}</td>
+    <td class="muted zahl-spalte">{{.Dauer}}</td></tr>
   {{else}}<tr><td colspan="4" class="muted">Keine Hosts.</td></tr>{{end}}
+  </tbody>
 </table>
-{{end}}
+{{else}}<div class="leer"><strong>Noch nicht geprüft</strong>Die Prüfung liest alle Einträge und kann bei vielen Ereignissen dauern.</div>{{end}}
 {{end}}

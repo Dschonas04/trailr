@@ -1,20 +1,44 @@
 /* Trailr: nur was über das gemeinsame Aussehen (basis.css im Baukasten) hinausgeht. */
 .nowrap { white-space: nowrap; }
 .umbruch { overflow-wrap: anywhere; }
-.zahl strong.zahl-klein { font-size: 17px; overflow-wrap: anywhere; }
+.grund { white-space: normal; }
+.beitrag .pille { margin-right: var(--a2); }
+.feld-reihe { row-gap: 0; }
+.zahl strong { overflow-wrap: anywhere; }
+
+.host { color: var(--text); transition: background var(--dauer) var(--kurve); }
+.host:hover { background: var(--hover); text-decoration: none; }
+.hostkopf { display: flex; align-items: baseline; gap: var(--a2); margin-bottom: var(--a1); }
+.hostkopf strong { margin-right: auto; min-width: 0; overflow-wrap: anywhere; }
+
+.suchform { margin-bottom: var(--a4); }
+.suchform .feld-reihe { gap: var(--a3); }
+.suchform .feld-reihe label { margin-top: 0; }
+.suchzeile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a3); margin-top: var(--a3); }
+.suchzeile input[type=search] { flex: 1 1 220px; width: auto; }
+
+a.mehr { text-decoration: underline; margin-right: var(--a2); }
+
+section.karte + section.karte { margin-top: var(--a4); }
+.hostwahl { display: flex; gap: var(--a2); max-width: 560px; }
+.hostwahl input { flex: 1; min-width: 0; }
+section.karte pre { margin: 0; padding: var(--a3); background: var(--flaeche2); border: 1px solid var(--rand); border-radius: var(--radius2); }
+
+/* Zeitleiste: das Zeichen am Label zeigt den Zustand, der Punkt nur die Stelle */
 .zeitleiste { list-style: none; margin: 0; padding: 0; }
-.zeitleiste li { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 26px; padding-bottom: 14px; }
+.zeitleiste li { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 26px; padding-bottom: var(--a3); }
 .zeitleiste li::before { content: ""; position: absolute; left: 124px; top: 0; bottom: 0; border-left: 1px solid var(--rand2); }
-.zeitleiste li::after { content: ""; position: absolute; left: 120px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--rand2); }
-.zeitleiste li.schlecht::after { background: var(--schlecht); }
-.zeitleiste li.warn::after { background: var(--warn); }
-.zeitleiste li.info::after { background: var(--info); }
-.zeitleiste time { text-align: right; padding-top: 3px; font-variant-numeric: tabular-nums; }
-.zl-inhalt { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius2); padding: 8px 12px; }
+.zeitleiste li::after { content: ""; position: absolute; left: 121px; top: 14px; width: 7px; height: 7px; border-radius: 50%; background: var(--rand2); }
+.zeitleiste time { text-align: right; padding-top: 9px; font-variant-numeric: tabular-nums; }
+.zl-inhalt { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius2); padding: var(--a2) var(--a3); }
+.zl-inhalt .pille { margin-right: var(--a2); }
 @media (max-width: 700px) {
   .zeitleiste li { grid-template-columns: minmax(0, 1fr); padding-left: 18px; }
   .zeitleiste li::before { left: 4px; }
-  .zeitleiste li::after { left: 0; }
-  .zeitleiste time { text-align: left; }
+  .zeitleiste li::after { left: 1px; top: 7px; }
+  .zeitleiste time { text-align: left; padding: 0 0 var(--a1); }
+  .suchform .feld-reihe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .suchform .feld-reihe > :nth-child(n+3) { grid-column: 1 / -1; }
+  .ketten { display: table; }
+  td.umbruch { min-width: 220px; }
 }
-@media (max-width: 700px) { td.umbruch { min-width: 220px; } }
