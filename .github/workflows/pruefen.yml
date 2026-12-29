@@ -16,6 +16,6 @@ concurrency:
 jobs:
   pruefen:
     # Gemeinsame Prüfung aus dem Baukasten (v0.2.0)
-    uses: Dschonas04/baukasten/.github/workflows/go-app.yml@de45bcc7895b2f3a5ac54c038b8c6383ef5526f0
+    uses: Dschonas04/baukasten/.github/workflows/go-app.yml@6744c24a3e00130e650503a94bfeb2a4ccad6aa8
     with:
       name: trailr
