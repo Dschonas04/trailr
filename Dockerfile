@@ -7,7 +7,7 @@ ARG VERSION=entwicklung
 RUN CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$VERSION" -o /trailr ./cmd/trailr \
  && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$VERSION" -o /trailr-agent ./cmd/trailr-agent
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 trailr \
  && mkdir /einstellungen && chown trailr /einstellungen
 ENV TZ=Europe/Berlin TRAILR_SSO_DATEI=/einstellungen/sso.json
